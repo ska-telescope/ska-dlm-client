@@ -26,9 +26,10 @@ RUN apt-get update && apt-get install -y rclone openssh-server && \
 
 # Create the ska-dlm user with a home directory and Bash as the login shell
 RUN useradd -ms /bin/bash ska-dlm
-# Create the SSH directory and set ownership
-RUN mkdir -p /home/ska-dlm/.ssh
-RUN chown -R ska-dlm:ska-dlm /home/ska-dlm
+# Create required directories and set ownership
+RUN mkdir -p /home/ska-dlm/.ssh /dlm/watch_dir /dlm/product_dir \
+    && chown -R ska-dlm:ska-dlm /home/ska-dlm /dlm \
+    && chmod g+w /dlm/watch_dir
 # Run as a non-root user
 USER ska-dlm
 
@@ -36,3 +37,5 @@ USER ska-dlm
 COPY --from=buildenv /app/.venv /app/.venv/
 COPY tests/entrypoint.sh /entrypoint.sh
 ENV PATH="/app/.venv/bin:${PATH}"
+
+USER root
