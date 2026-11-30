@@ -55,7 +55,10 @@ spec:
       - name: directory-watcher
         image: {{ .Values.ska_dlm_client.image}}:{{ .Values.ska_dlm_client.version }}
         imagePullPolicy: {{ .Values.ska_dlm_client.imagePullPolicy }}
-
+        {{- with .Values.configdb_watcher.securityContext }}
+        securityContext:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         env:
           - name: LOCATION_NAME
             value: {{ .Values.global.location_name | quote }}
