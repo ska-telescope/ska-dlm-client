@@ -11,9 +11,10 @@ from ska_dlm_client.openapi.dlm_api.ingest_api import IngestApi
 from ska_dlm_client.openapi.dlm_api.migration_api import MigrationApi
 
 
+# pylint: disable=too-many-locals,too-many-arguments,too-many-positional-arguments
 @pytest.mark.integration
 @pytest.mark.parametrize("fails", [False, True])
-def test_destination_state_lifecycle(  # pylint: disable=too-many-locals,too-many-arguments,too-many-positional-arguments
+def test_destination_state_lifecycle(
     fails,
     migration_source_storage,
     migration_denied_storage,
