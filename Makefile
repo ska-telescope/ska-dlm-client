@@ -13,7 +13,7 @@ PYTHON_VARS_AFTER_PYTEST = --ignore=tests/integration -m integration
 # The DLM server image to use in integration tests:
 # DLM_SERVER_IMAGE = ska-data-lifecycle:2.4.0-dirty  # This works for local testing of the DLM server image built using make oci-image-build.
 # DLM_SERVER_IMAGE = artefact.skao.int/ska-data-lifecycle:2.4.0
-DLM_SERVER_IMAGE = registry.gitlab.com/ska-telescope/ska-data-lifecycle/ska-data-lifecycle:1adc1379
+DLM_SERVER_IMAGE = registry.gitlab.com/ska-telescope/ska-data-lifecycle/ska-data-lifecycle:4b4ee023
 
 test-cleanup:
 	@test -n "$$CI" || (echo "Cleaning up old test files..." && rm -rf tests/registration_processor/product_dir/product/eb-00000000/ska-sdp/*)
@@ -47,8 +47,13 @@ run-all-tests:
 	export LOGLEVEL=DEBUG && $(DOCKER_COMPOSE) --file tests/testrunner.docker-compose.yaml up dlm_client_testrunner
 
 docs-pre-build:
-	poetry config virtualenvs.create false
-	poetry install --no-root --only docs
+# Preserve CI behaviour without modifying local Poetry configuration.
+	@if [ -n "$$CI" ]; then \
+		poetry config virtualenvs.create false; \
+		poetry install --no-root --only docs; \
+	else \
+		POETRY_VIRTUALENVS_CREATE=true poetry install --no-root --only docs; \
+	fi
 
 .PHONY: docs-pre-build openapi-code-from-local-dlm
 
