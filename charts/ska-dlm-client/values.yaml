@@ -57,7 +57,7 @@ directory_watcher:
   tolerations: []
   affinity: {}
   securityContext: # Optional container-level security context for the directory-watcher.
-    runAsGroup: 1001
+    runAsGroup: 1001 # Ensure root-created files are group-owned by ska-dlm and readable via SFTP.
 
 startup_verification: # Test directory_watcher at startup
   enabled: false  # Keep false for now because this code hasn't been maintained recently
@@ -97,7 +97,7 @@ configdb_watcher:
       image: "artefact.skao.int/ska-sdp-etcd"
       tag: "3.5.9"
   securityContext: # Optional container-level security context for the configdb-watcher.
-    runAsGroup: 1001
+    runAsGroup: 1001 # Ensure root-created files are group-owned by ska-dlm and readable via SFTP.
 
 # --- Auxiliary utility images ---
 kubectl:  # the kubectl image used for k8s readiness testing

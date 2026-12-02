@@ -57,7 +57,7 @@ Shared ska-dlm-client values
 
    For example:
 
-   .. code-block:: shell
+   .. code-block:: yaml
 
       securityContext:
          runAsUser: 1001
@@ -88,16 +88,26 @@ Directory Watcher component
 - ``pvc.sub_path``: Optional subpath within the volume. If not set, the entire root directory of the PVC will be mounted.
 - ``tolerations``: Optional list of Kubernetes pod tolerations for scheduling the directory watcher onto tainted nodes.
 - ``affinity``: Optional Kubernetes affinity configuration for scheduling the directory watcher onto specific nodes, for example where local storage is available.
-- ``securityContext``: Container-level security context updated during deployment.
+- ``securityContext``: Optional container-level security context for the directory-watcher.
 
-   For example:
+  For example:
 
-   .. code-block:: shell
+  .. code-block:: yaml
 
-      securityContext:
-         runAsUser: 1001
-         runAsGroup: 1001
+     securityContext:
+        runAsUser: 1001
+        runAsGroup: 1001
 
+  .. _security-context-permissions:
+
+  .. admonition:: Note on security contexts
+     :class: note
+
+     The Ubuntu 24 runtime base image (``ska-python-ubuntu24:1.1.5``) assigns UID/GID 1000 to the ``ubuntu`` user, resulting in the ``ska-dlm`` user being assigned UID/GID 1001. The new base image also uses a more restrictive default umask (``0027``) for interactive Bash shells.
+
+     Consequently, files created by root in the watch directory may not be readable by the ``ska-dlm`` user via SFTP. Setting ``runAsGroup: 1001`` sets the primary group to ``ska-dlm``, allowing newly created files with group-read permissions to be read via SFTP by rclone.
+
+     Setting ``runAsUser: 1001`` additionally configures the container to run as the ``ska-dlm`` user rather than root. However, setting ``runAsGroup: 1001`` alone is sufficient to address the current SFTP permission issue.
 
 
 ConfigDB Watcher component
@@ -121,21 +131,13 @@ ConfigDB Watcher component
 - ``pvc.sub_path``: Optional subpath within the volume. If not set, the entire root directory of the PVC will be mounted.
 - ``sdp_config.etcd_url``: Full URL of the external ConfigDB (etcd) service, for example ``http://my-etcd.other-namespace:2379``. To deploy a local etcd instance instead, leave this empty and set ``sdp_config.local_etcd.enabled`` to ``true``.
 - ``sdp_config.local_etcd.enabled``: Optionally enable a local etcd instance (for testing purposes).
-- ``securityContext``: Container-level security context updated during deployment.
-
-   For example:
-
-   .. code-block:: shell
-
-      securityContext:
-         runAsUser: 1001
-         runAsGroup: 1001
+- ``securityContext``: Container-level security context updated during deployment. See :ref:`the note on user and group permissions <security-context-permissions>` for further details.
 
 
-Startup Verification
----------------------
+Startup Verification (not currently operational)
+------------------------------------------------
 
-- ``startup_verification``: Whether to enable startup verification. Keep ``false`` atm because this code is out of date.
+- ``startup_verification``: Whether to enable startup verification. Set to ``false`` because this feature requires maintenance and is currently unsupported.
 
 A ``startup verification`` can be enabled during the deployment of the watcher Helm chart. This will exercise the ``directory watcher`` by:
 
