@@ -1328,6 +1328,8 @@
                 "type": "string",
                 "enum": [
                     "INITIALISED",
+                    "CONSTRUCTING",
+                    "IRRECONCILABLE",
                     "READY",
                     "CORRUPTED",
                     "EXPIRED",

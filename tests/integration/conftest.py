@@ -88,6 +88,14 @@ def setup_testing(
         location_facility=location_facility,
     )
 
+    with api_client.ApiClient(api_configuration) as client:
+        existing = storage_api.StorageApi(client).query_storage(storage_name=rclone_config["name"])
+    if existing and existing[0].get("storage_config"):
+        if not any(row["config"] == rclone_config for row in existing[0]["storage_config"]):
+            raise ValueError(f"Existing test storage has a different configuration: {existing}")
+        # Embedded workers configure remotes per operation, not through the old daemon API.
+        return location_id, existing[0]["storage_id"]
+
     storage_id = get_or_init_storage(
         storage_name=rclone_config["name"],
         storage_url=api_configuration.host,
@@ -114,6 +122,34 @@ def _common_dlm_endpoints(storage_configuration: Configuration) -> tuple[str, st
     """Ensure the shared location and archive storage exist."""
     logger.debug(">>> setup_testing() fixture called")
     return setup_testing(storage_configuration)
+
+
+@pytest.fixture(scope="session")
+def migration_source_storage(storage_configuration: Configuration) -> str:
+    """Provide a shared local source outside either watcher's monitored directory."""
+    _, storage_id = setup_testing(
+        storage_configuration,
+        target_root="/dlm",
+        target_phase="GAS",
+        rclone_config={
+            "name": "migration-state-source",
+            "type": "local",
+            "root_path": "/",
+            "parameters": {},
+        },
+    )
+    return storage_id
+
+
+@pytest.fixture(scope="session")
+def migration_denied_storage(storage_configuration: Configuration) -> str:
+    """Provide an SFTP destination outside the archive user's permitted directory."""
+    _, storage_id = setup_testing(
+        storage_configuration,
+        target_root="/root",
+        rclone_config={**RCLONE_CONFIG_TARGET, "name": "migration-state-denied"},
+    )
+    return storage_id
 
 
 # --- OpenAPI client deserialization patch (handles Optional[Dict[str, object]]) ---
@@ -196,6 +232,13 @@ def request_configuration(request) -> Configuration:
     """Request API client config."""
     request.getfixturevalue("dlm_service_readiness")
     return Configuration(host=REQUEST_URL)
+
+
+@pytest.fixture(scope="session")
+def ingest_configuration(request) -> Configuration:
+    """Ingest API client config."""
+    request.getfixturevalue("dlm_service_readiness")
+    return Configuration(host=INGEST_URL)
 
 
 @pytest.fixture(scope="session")

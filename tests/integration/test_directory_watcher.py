@@ -81,13 +81,20 @@ def test_auto_migration(  # this test is flaky
             api_request.set_uid_expiration(uid=item["uid"], expiration=now)
 
         deadline = time() + 60
+        deleted_source = source_items[0]
         while True:
             result = subprocess.run(
                 f"docker exec dlm-client-integration-dlm_directory_watcher test -f {dst}",
                 shell=True,
                 check=False,
             )
-            if result.returncode != 0 or time() >= deadline:
+            if result.returncode != 0:
+                deleted_source = api_request.query_data_item(uid=source_items[0]["uid"])[0]
+                if deleted_source["item_state"] == "DELETED":
+                    break
+            if time() >= deadline:
                 break
             sleep(2)
         assert result.returncode != 0, f"File {dst} still exists. Automatic deletion failed."
+        assert deleted_source["item_state"] == "DELETED", deleted_source
+        assert deleted_source["deleted"] is True
