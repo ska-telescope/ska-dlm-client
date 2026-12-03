@@ -1,6 +1,6 @@
 # Version History
 
-## Development
+## 2.3.0
 
 ### Updated
 
