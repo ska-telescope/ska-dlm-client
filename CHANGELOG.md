@@ -1,5 +1,27 @@
 # Version History
 
+## 2.3.0
+
+### Updated
+
+* Add configurable container-level security contexts for both watchers.
+* Upgraded the base image and dependencies to address CVE's (SDR-1762).
+* Enabled security scanning jobs on all CI branch pushes.
+* Updated project build system to `poetry>=2`.
+* When the watchers trigger a migration, they populate the dlm.migration `origin` column.
+* OpenAPI specs
+* The configdb watcher now populates the metadata column in the migration table with the Dependency Key.
+* SecurityContext support is exxtended to the configdb-watcher Deployment.
+
+### Added
+
+* Add DLM client OpenAPI support for ingest, request, and storage APIs, including data-item updates and container-child registration.
+* An `origin` field to the migration call.
+* A `metadata` field to the migration call for parent data_items.
+* An error if the two watchers are configured to the same directory.
+* A configurable `subPath` for the directory watcher.
+
+
 ## 2.2.0
 
 ### Removed

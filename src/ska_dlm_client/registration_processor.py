@@ -2,8 +2,8 @@
 # pylint: disable=too-many-arguments
 # pylint: disable=too-many-positional-arguments
 # pylint: disable=too-many-locals
+# pylint: disable=too-many-instance-attributes
 """Register the given file or directory with the DLM."""
-
 import logging
 import os
 import time
@@ -13,6 +13,7 @@ from os.path import isfile
 from pathlib import Path
 from typing import Any
 
+from ska_sdp_config.entity import Dependency
 from typing_extensions import Self
 
 import ska_dlm_client.config
@@ -22,6 +23,7 @@ from ska_dlm_client.directory_watcher.directory_watcher_entries import Directory
 from ska_dlm_client.openapi import ApiException, api_client
 from ska_dlm_client.openapi.dlm_api import ingest_api, migration_api, request_api, storage_api
 from ska_dlm_client.openapi.exceptions import OpenApiException
+from ska_dlm_client.openapi.models.update_data_item_request import UpdateDataItemRequest
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +32,6 @@ logger = logging.getLogger(__name__)
 class Item:
     """Data Item related information to aid registration."""
 
-    # pylint: disable=too-many-instance-attributes
     path_rel_to_watch_dir: str
     item_type: ItemType
     metadata: DataProductMetadata | None
@@ -204,11 +205,10 @@ class RegistrationProcessor:
             "uri": str(item.path_rel_to_watch_dir),
             "item_type": item.item_type,
             "storage_name": storage_name,
-            "parents": item.parent_uid,
             "item_size": item.item_size,
             "decompressed_size": item.decompressed_size,
             "do_storage_access_check": do_storage_access_check,
-            "request_body": (None if item.metadata is None else item.metadata.as_dict()),
+            "request_body": None if item.metadata is None else item.metadata.as_dict(),
         }
 
         uid_expiration_days = getattr(self._config, "uid_expiration_days", None)
@@ -225,12 +225,20 @@ class RegistrationProcessor:
 
         return register_kwargs
 
-    def _initiate_migration(self, uid: str, item_name: str = "") -> str | None:
+    def _initiate_migration(
+        self,
+        uid: str,
+        item_name: str = "",
+        metadata: Dependency.Key | dict | None = None,
+        migration_origin: str | None = None,
+    ) -> str | None:
         """Send migration request to DLM.
 
         Args:
             uid: The unique identifier of the data item to copy.
             item_name: The name of the item (only used for a log message)
+            metadata: Optional metadata associated with the migration, e.g. Dependency key.
+            migration_origin: The service that triggered the migration request.
 
         Returns:
             The UUID of the migrated data item, or None if migration was skipped or failed.
@@ -238,6 +246,9 @@ class RegistrationProcessor:
         cfg = self._config
         migration_configuration = getattr(cfg, "migration_configuration", None)
         if self._execute_migration_checks(uid) is False:
+            return None
+        if migration_configuration is None:
+            logger.error("Migration configuration is not available.")
             return None
 
         result: str | None = None
@@ -252,11 +263,22 @@ class RegistrationProcessor:
             )
             api_migration = migration_api.MigrationApi(migration_api_client)
             api_migration.api_client.configuration.host = migration_configuration.host
+
+            # Convert metadata objects to a JSON-compatible dict for the API request body:
+            if metadata is None:
+                migration_metadata = None
+            elif isinstance(metadata, dict):
+                migration_metadata = metadata
+            else:
+                migration_metadata = vars(metadata)
+
             try:
                 # copy_data_item is an async call and returns success in most cases
                 response = api_migration.copy_data_item(
                     uid=uid,
                     destination_name=destination_storage_name,
+                    request_body=migration_metadata,
+                    origin=migration_origin,
                 )
                 logger.debug("Migration response: %s", response)
                 result = str(response)
@@ -304,7 +326,11 @@ class RegistrationProcessor:
         return the_storage_id, the_storage_phase
 
     def _bookkeeping_after_registration(
-        self, item: Item, dlm_registration_uuid: str, storage_name: str, migration_result: str
+        self,
+        item: Item,
+        dlm_registration_uuid: str,
+        storage_name: str | None,
+        migration_result: str | None,
     ) -> None:
         time_registered = time.time()
 
@@ -334,7 +360,15 @@ class RegistrationProcessor:
                 migration_result,
             )
 
-    def _migrate_item(self, migrate, item, uuid, api_ingest) -> None:
+    def _migrate_item(
+        self,
+        migrate,
+        item,
+        uuid,
+        api_ingest,
+        metadata: Dependency.Key | dict | None = None,
+        migration_origin: str | None = None,
+    ) -> None:
         """Migrate the last registered item."""
         source_name = getattr(self._config, "source_name", None) or getattr(
             self._config, "source_storage", None
@@ -350,6 +384,8 @@ class RegistrationProcessor:
             migration_result = self._initiate_migration(
                 uid=uuid,
                 item_name=item.path_rel_to_watch_dir,
+                metadata=metadata,
+                migration_origin=migration_origin,
             )
             self.last_migration_result = migration_result
             self._bookkeeping_after_registration(
@@ -361,7 +397,7 @@ class RegistrationProcessor:
         elif target_name is not None and source_name != target_name:
             if not self._check_target_storage_access(target_name):
                 logger.warning(
-                    "Target storage '%s' unaccessible: Skipping child item registration",
+                    "Target storage '%s' inaccessible: Skipping child item registration",
                     target_name,
                 )
                 return
@@ -407,7 +443,12 @@ class RegistrationProcessor:
         # The return value is the UUID of the top level item.
 
     def _register_single_item(
-        self, item: Item, migrate: bool = True, parent_uid: str | None = None
+        self,
+        item: Item,
+        migrate: bool = True,
+        parent_uid: str | None = None,
+        metadata: Dependency.Key | dict | None = None,
+        migration_origin: str | None = None,
     ) -> str | None:
         """Register a single data item with the DLM.
 
@@ -421,11 +462,16 @@ class RegistrationProcessor:
                 Whether to migrate the item. This is being used to make sure that the
                 top-level container item is synced including the whole sub-tree,
                 but not each item individually in addition.
+            metadata:
+                Optional metadata associated with the migration, e.g. Dependency key.
+            migration_origin:
+                The service that triggered the migration request.
 
         Returns:
             The UUID of the registered data item, or None if registration failed.
         """
         cfg = self._config
+        item.uuid = None
 
         rclone_access_check_on_register = getattr(cfg, "rclone_access_check_on_register", False)
 
@@ -468,6 +514,7 @@ class RegistrationProcessor:
                 response = api_ingest.register_data_item(**register_kwargs)
                 logger.debug("register_data_item response: %s", response)
                 dlm_registration_uuid = str(response) if response is not None else None
+                item.uuid = dlm_registration_uuid
             except OpenApiException as err:
                 logger.error("OpenApiException caught during data item registration")
                 if isinstance(err, ApiException):
@@ -488,10 +535,17 @@ class RegistrationProcessor:
                     item=item,
                     uuid=dlm_registration_uuid,
                     api_ingest=api_ingest,
+                    metadata=metadata,
+                    migration_origin=migration_origin,
                 )
         return dlm_registration_uuid
 
-    def _register_container_items(self, item_list: list[Item], parent_uid: str = None) -> None:
+    def _register_container_items(
+        self,
+        item_list: list[Item],
+        parent_uid: str | None = None,
+        migration_origin: str | None = None,
+    ) -> None:
         """Register a list of data items with the DLM.
 
         Sends registration requests to the DLM API for each item in the list,
@@ -500,6 +554,7 @@ class RegistrationProcessor:
         Args:
             item_list: A list of data items to register with the DLM.
             parent_uid: The unique identifier of the parent item, if applicable.
+            migration_origin: The service that triggered the migration request.
         """
         source_name = getattr(self._config, "source_name", None)
         target_name = getattr(self._config, "target_name", None)
@@ -516,12 +571,74 @@ class RegistrationProcessor:
                 "Migration is disabled since target is either undefined or the same as source %s",
                 source_name,
             )
+        children_by_parent: dict[str, list[str]] = {}
         for item in item_list:
-            _ = self._register_single_item(item=item, migrate=migrate, parent_uid=parent_uid)
+            item_parent_uid = item.parent.uuid if item.parent is not None else parent_uid
+            item.uuid = None
+            registration_uuid = (
+                self._register_single_item(  # child items do not inherit migration metadata
+                    item=item,
+                    migrate=migrate,
+                    parent_uid=item_parent_uid,
+                    migration_origin=migration_origin,
+                )
+            )
+            if registration_uuid is not None:
+                item.uuid = registration_uuid
+            if item.uuid is not None and item_parent_uid is not None:
+                children_by_parent.setdefault(item_parent_uid, []).append(item.uuid)
             migrate = False  # Only the top-level container item triggers migration
             time.sleep(0.01)
 
-    def add_path(self, absolute_path: str, path_rel_to_watch_dir: str) -> str | None:
+        self._associate_container_children(children_by_parent)
+
+    def _associate_container_children(self, children_by_parent: dict[str, list[str]]) -> None:
+        """Persist successfully registered child associations for each container."""
+        if not children_by_parent:
+            return
+
+        ingest_configuration = getattr(self._config, "ingest_configuration", None)
+        ingest_url = getattr(self._config, "ingest_url", None)
+        if ingest_configuration is None or ingest_url is None:
+            logger.error(
+                "Cannot associate container children: ingest configuration or URL is missing"
+            )
+            return
+
+        with api_client.ApiClient(ingest_configuration) as ingest_api_client:
+            api_ingest = ingest_api.IngestApi(ingest_api_client)
+            api_ingest.api_client.configuration.host = ingest_url
+            for container_uid, child_uids in children_by_parent.items():
+                request = UpdateDataItemRequest(
+                    parent_data_item_uid=container_uid,
+                    children=child_uids,
+                )
+                try:
+                    response = api_ingest.update_data_item_children(
+                        update_data_item_request=request,
+                    )
+                    logger.debug(
+                        "Associated children %s with container %s: %s",
+                        child_uids,
+                        container_uid,
+                        response,
+                    )
+                except OpenApiException as err:
+                    logger.error(
+                        "OpenApiException caught while associating children with container %s",
+                        container_uid,
+                    )
+                    if isinstance(err, ApiException):
+                        logger.error("ApiException: %s", err.body)
+                    logger.error("%s", err)
+
+    def add_path(
+        self,
+        absolute_path: str,
+        path_rel_to_watch_dir: str,
+        metadata: Dependency.Key | dict | None = None,
+        migration_origin: str | None = None,
+    ) -> str | None:
         """Add the given path to the DLM.
 
         The logic is as follows:
@@ -536,6 +653,8 @@ class RegistrationProcessor:
         Args:
             absolute_path: The absolute path to the file or directory to register.
             path_rel_to_watch_dir: The path relative to the watch directory.
+            metadata: Optional metadata associated with the migration, e.g. Dependency key.
+            migration_origin: The service that triggered the migration request.
         """
         item_list = _generate_dir_item_list(
             absolute_path=absolute_path, path_rel_to_watch_dir=path_rel_to_watch_dir
@@ -546,10 +665,14 @@ class RegistrationProcessor:
         logger.debug("Items identified in %s: %s", absolute_path, item_list)
         # Register the container directory first so that its uuid can be used for the files.
         parent_item = item_list[0]
-        parent_uuid = self._register_single_item(parent_item)
+        parent_uuid = self._register_single_item(
+            parent_item, metadata=metadata, migration_origin=migration_origin
+        )
         time.sleep(1)
         item_list.remove(parent_item)
-        self._register_container_items(item_list=item_list, parent_uid=parent_uuid)
+        self._register_container_items(
+            item_list=item_list, parent_uid=parent_uuid, migration_origin=migration_origin
+        )
         logger.debug(
             "Finished adding %s",
             (
@@ -670,7 +793,7 @@ def _generate_dir_item_list(absolute_path: str, path_rel_to_watch_dir: str) -> l
     return item_list
 
 
-def directory_contains_metadata_file(absolute_path: str) -> bool:
+def directory_contains_metadata_file(absolute_path: Path) -> bool:
     """Check if the given directory contains a metadata file.
 
     Args:

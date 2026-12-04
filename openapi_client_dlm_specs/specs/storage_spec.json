@@ -7,7 +7,7 @@
             "name": "BSD-3-Clause",
             "identifier": "BSD-3-Clause"
         },
-        "version": "2.1.0"
+        "version": "2.4.0"
     },
     "paths": {
         "/storage/query_location_facility": {
@@ -29,6 +29,32 @@
                                     },
                                     "type": "array",
                                     "title": "Response Query Location Facility"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/storage/get_storage_endpoints": {
+            "get": {
+                "summary": "Get Storage Endpoints",
+                "tags": [
+                    "storage"
+                ],
+                "description": "Return all storage entries as typed endpoint models.",
+                "operationId": "get_storage_endpoints",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {
+                                        "$ref": "#/components/schemas/StorageEndpoint"
+                                    },
+                                    "type": "array",
+                                    "title": "Response Get Storage Endpoints"
                                 }
                             }
                         }
@@ -521,8 +547,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "array",
-                                    "items": {},
+                                    "type": "boolean",
                                     "title": "Response Check Storage Access"
                                 }
                             }
@@ -572,6 +597,15 @@
                             "title": "Remote File Path"
                         },
                         "description": "Remote file path, by default \"\""
+                    },
+                    {
+                        "name": "timeout",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "default": 1,
+                            "title": "Timeout"
+                        }
                     }
                 ],
                 "responses": {
@@ -586,12 +620,67 @@
                                             "type": "boolean"
                                         },
                                         {
-                                            "type": "string"
+                                            "anyOf": [
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": true
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
                                         }
                                     ],
                                     "minItems": 2,
                                     "maxItems": 2,
                                     "title": "Response Rclone Access"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/storage/rclone_about": {
+            "get": {
+                "summary": "Rclone About",
+                "tags": [
+                    "storage"
+                ],
+                "description": "Return usage and capacity information for an rclone backend.",
+                "operationId": "rclone_about",
+                "parameters": [
+                    {
+                        "name": "volume",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "The configured rclone volume to query.",
+                            "title": "Volume"
+                        },
+                        "description": "The configured rclone volume to query."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true,
+                                    "title": "Response Rclone About"
                                 }
                             }
                         }
@@ -825,6 +914,25 @@
                 ],
                 "title": "PhaseType",
                 "description": "Phase type / resilience level."
+            },
+            "StorageEndpoint": {
+                "properties": {
+                    "storage_id": {
+                        "type": "string",
+                        "title": "Storage Id"
+                    },
+                    "storage_name": {
+                        "type": "string",
+                        "title": "Storage Name"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "storage_id",
+                    "storage_name"
+                ],
+                "title": "StorageEndpoint",
+                "description": "Storage endpoint fields exposed by the storage API."
             },
             "StorageInterface": {
                 "type": "string",

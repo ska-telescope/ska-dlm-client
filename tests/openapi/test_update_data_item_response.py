@@ -14,11 +14,11 @@ Do not edit the class manually.
 
 import unittest
 
-from ska_dlm_client.openapi.models.validation_error_loc_inner import ValidationErrorLocInner
+from ska_dlm_client.openapi.models.update_data_item_response import UpdateDataItemResponse
 
 
-class TestValidationErrorLocInner(unittest.TestCase):
-    """ValidationErrorLocInner unit test stubs"""
+class TestUpdateDataItemResponse(unittest.TestCase):
+    """UpdateDataItemResponse unit test stubs"""
 
     def setUp(self):
         pass
@@ -26,25 +26,27 @@ class TestValidationErrorLocInner(unittest.TestCase):
     def tearDown(self):
         pass
 
-    def make_instance(self, include_optional) -> ValidationErrorLocInner:
-        """Test ValidationErrorLocInner
+    def make_instance(self, include_optional) -> UpdateDataItemResponse:
+        """Test UpdateDataItemResponse
         include_optional is a boolean, when False only required
         params are included, when True both required and
         optional params are included
         """
-        # uncomment below to create an instance of `ValidationErrorLocInner`
+        # uncomment below to create an instance of `UpdateDataItemResponse`
         """
-        model = ValidationErrorLocInner()
+        model = UpdateDataItemResponse()
         if include_optional:
-            return ValidationErrorLocInner(
+            return UpdateDataItemResponse(
+                inserted_count = 56
             )
         else:
-            return ValidationErrorLocInner(
+            return UpdateDataItemResponse(
+                inserted_count = 56,
         )
         """
 
-    def testValidationErrorLocInner(self):
-        """Test ValidationErrorLocInner"""
+    def testUpdateDataItemResponse(self):
+        """Test UpdateDataItemResponse"""
         # inst_req_only = self.make_instance(include_optional=False)
         # inst_req_and_optional = self.make_instance(include_optional=True)
 

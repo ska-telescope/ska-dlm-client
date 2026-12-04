@@ -4,6 +4,7 @@ All URIs are relative to *http://localhost*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
+[**get_data_item**](RequestApi.md#get_data_item) | **GET** /request/get_data_item | Get Data Item
 [**query_data_item**](RequestApi.md#query_data_item) | **GET** /request/query_data_item | Query Data Item
 [**query_deleted**](RequestApi.md#query_deleted) | **GET** /request/query_deleted | Query Deleted
 [**query_exists**](RequestApi.md#query_exists) | **GET** /request/query_exists | Query Exists
@@ -23,6 +24,74 @@ Method | HTTP request | Description
 [**update_data_item**](RequestApi.md#update_data_item) | **PATCH** /request/update_data_item | Update Data Item
 [**update_item_tags**](RequestApi.md#update_item_tags) | **PATCH** /request/update_item_tags | Update Item Tags
 
+
+# **get_data_item**
+> Dict[str, Optional[object]] get_data_item(oid)
+
+Get Data Item
+
+Get the first data item matching an OID, including immediate container children.
+
+### Example
+
+
+```python
+import ska_dlm_client.openapi
+from ska_dlm_client.openapi.rest import ApiException
+from pprint import pprint
+
+# Defining the host is optional and defaults to http://localhost
+# See configuration.py for a list of all supported configuration parameters.
+configuration = ska_dlm_client.openapi.Configuration(
+    host = "http://localhost"
+)
+
+
+# Enter a context with an instance of the API client
+with ska_dlm_client.openapi.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = ska_dlm_client.openapi.RequestApi(api_client)
+    oid = UUID('38400000-8cf0-11bd-b23e-10b96e4ef00d') # UUID | 
+
+    try:
+        # Get Data Item
+        api_response = api_instance.get_data_item(oid)
+        print("The response of RequestApi->get_data_item:\n")
+        pprint(api_response)
+    except Exception as e:
+        print("Exception when calling RequestApi->get_data_item: %s\n" % e)
+```
+
+
+
+### Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **oid** | **UUID**|  | 
+
+### Return type
+
+**Dict[str, Optional[object]]**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | Successful Response |  -  |
+**422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **query_data_item**
 > List[Optional[Dict[str, object]]] query_data_item(item_name=item_name, oid=oid, uid=uid, storage_id=storage_id, params=params)
@@ -529,7 +598,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **set_acl**
-> Dict[str, object] set_acl(oid=oid, uid=uid, acl=acl)
+> Dict[str, Optional[object]] set_acl(oid=oid, uid=uid, acl=acl)
 
 Set Acl
 
@@ -580,7 +649,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-**Dict[str, object]**
+**Dict[str, Optional[object]]**
 
 ### Authorization
 
@@ -601,7 +670,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **set_group**
-> Dict[str, object] set_group(oid=oid, uid=uid, group=group)
+> Dict[str, Optional[object]] set_group(oid=oid, uid=uid, group=group)
 
 Set Group
 
@@ -652,7 +721,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-**Dict[str, object]**
+**Dict[str, Optional[object]]**
 
 ### Authorization
 
@@ -673,7 +742,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **set_metadata**
-> Dict[str, object] set_metadata(uid, request_body=request_body)
+> Dict[str, Optional[object]] set_metadata(uid, request_body=request_body)
 
 Set Metadata
 
@@ -722,7 +791,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-**Dict[str, object]**
+**Dict[str, Optional[object]]**
 
 ### Authorization
 
@@ -743,7 +812,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **set_oid_expiration**
-> Dict[str, object] set_oid_expiration(oid, expiration)
+> Dict[str, Optional[object]] set_oid_expiration(oid, expiration)
 
 Set Oid Expiration
 
@@ -792,7 +861,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-**Dict[str, object]**
+**Dict[str, Optional[object]]**
 
 ### Authorization
 
@@ -813,7 +882,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **set_phase**
-> Dict[str, object] set_phase(uid, phase)
+> Dict[str, Optional[object]] set_phase(uid, phase)
 
 Set Phase
 
@@ -862,7 +931,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-**Dict[str, object]**
+**Dict[str, Optional[object]]**
 
 ### Authorization
 
@@ -883,7 +952,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **set_state**
-> Dict[str, object] set_state(uid, state)
+> Dict[str, Optional[object]] set_state(uid, state)
 
 Set State
 
@@ -932,7 +1001,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-**Dict[str, object]**
+**Dict[str, Optional[object]]**
 
 ### Authorization
 
@@ -953,7 +1022,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **set_uid_expiration**
-> Dict[str, object] set_uid_expiration(uid, expiration)
+> Dict[str, Optional[object]] set_uid_expiration(uid, expiration)
 
 Set Uid Expiration
 
@@ -1002,7 +1071,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-**Dict[str, object]**
+**Dict[str, Optional[object]]**
 
 ### Authorization
 
@@ -1023,7 +1092,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **set_uri**
-> Dict[str, object] set_uri(uid, uri, storage_id)
+> Dict[str, Optional[object]] set_uri(uid, uri, storage_id)
 
 Set Uri
 
@@ -1074,7 +1143,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-**Dict[str, object]**
+**Dict[str, Optional[object]]**
 
 ### Authorization
 
@@ -1095,7 +1164,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **set_user**
-> Dict[str, object] set_user(oid=oid, uid=uid, user=user)
+> Dict[str, Optional[object]] set_user(oid=oid, uid=uid, user=user)
 
 Set User
 
@@ -1146,7 +1215,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-**Dict[str, object]**
+**Dict[str, Optional[object]]**
 
 ### Authorization
 
@@ -1167,7 +1236,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **update_data_item**
-> Dict[str, object] update_data_item(item_name=item_name, oid=oid, uid=uid, request_body=request_body)
+> Dict[str, Optional[object]] update_data_item(item_name=item_name, oid=oid, uid=uid, request_body=request_body)
 
 Update Data Item
 
@@ -1223,7 +1292,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-**Dict[str, object]**
+**Dict[str, Optional[object]]**
 
 ### Authorization
 
@@ -1244,7 +1313,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **update_item_tags**
-> Dict[str, object] update_item_tags(item_name=item_name, oid=oid, request_body=request_body)
+> Dict[str, Optional[object]] update_item_tags(item_name=item_name, oid=oid, request_body=request_body)
 
 Update Item Tags
 
@@ -1298,7 +1367,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-**Dict[str, object]**
+**Dict[str, Optional[object]]**
 
 ### Authorization
 

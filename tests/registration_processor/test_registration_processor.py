@@ -1,22 +1,59 @@
+# pylint: disable=redefined-outer-name
+# pylint: disable=protected-access
+# pylint: disable=unused-argument
 """Registration processor related tests."""
 
+import logging
 import os
 from datetime import datetime, timedelta
 from unittest import mock
 
 import pytest
+from ska_sdp_config.entity import Dependency
 
 from ska_dlm_client.data_product_metadata import DataProductMetadata
 from ska_dlm_client.directory_watcher.config import WatcherConfig
 from ska_dlm_client.directory_watcher.directory_watcher_entries import DirectoryWatcherEntries
 from ska_dlm_client.openapi.configuration import Configuration
 from ska_dlm_client.openapi.exceptions import OpenApiException
+from ska_dlm_client.openapi.models.update_data_item_request import UpdateDataItemRequest
 from ska_dlm_client.registration_processor import (
     Item,
     ItemType,
     RegistrationProcessor,
     _generate_dir_item_list,
 )
+
+
+class MockRegistrationProcessor(RegistrationProcessor):
+    """A class to use for test of directory watcher."""
+
+    absolute_path: str
+    path_rel_to_watch_dir: str
+
+    def __init__(self, config):
+        """Initialize with default values."""
+        super().__init__(config)  # Run the real RegistrationProcessor.__init__()
+        self.absolute_path = ""
+        self.path_rel_to_watch_dir = ""
+
+    def _get_storage_info_from_name(self, storage_name: str) -> tuple[str, str]:  # mock
+        """Return fixed storage info without calling the real helper."""
+        return ("test-target", "SOLID")
+
+
+test_dependency = Dependency(
+    key=Dependency.Key(
+        pb_id="pb-test-20260126-24294",
+        name="test-flow",
+        kind="dlm-copy",
+        origin="ska-data-lifecycle-management",
+    ),
+    expiry_time=-1,
+    description="DLM: lock data-product for copy",
+)
+
+test_migration_origin = "test-origin"
 
 
 def returned_items_match(test_path: str, dir_entries: list[Item]):
@@ -94,20 +131,25 @@ def test_generate_dir_item_list(request):
 @pytest.fixture
 def mock_config():
     """Create a mock Config object for testing."""
+    # FAKE WatcherConfig
     config = mock.MagicMock(spec=WatcherConfig)
+
     config.directory_to_watch = "/test/watch/dir"
     config.source_storage = "test-storage"
     config.storage_name = None  # TODO (DMAN-288): fix source_storage/storage_name discrepency
     config.rclone_access_check_on_register = False
     config.target_name = "test-destination-storage"
     config.target_phase = "SOLID"
+
+    # FAKE DirectoryWatcherEntries
     config.directory_watcher_entries = mock.MagicMock(spec=DirectoryWatcherEntries)
+
     config.ingest_url = "http://test-ingest:8000"
     config.storage_url = "http://test-storage:8000"
     config.uid_expiration_days = None
     config.oid_expiration_days = None
 
-    # Use real Configuration instances instead of MagicMocks
+    # Use REAL Configuration instances instead of MagicMocks
     config.ingest_configuration = Configuration(host="http://test-ingest:8000")
     config.storage_configuration = Configuration(host="http://test-storage:8000")
     config.migration_configuration = Configuration(host="http://test-migration:8000")
@@ -154,13 +196,13 @@ def mock_data_product_metadata():
         yield mock_dpm
 
 
-def test_registration_processor_init(mock_config):  # pylint: disable=redefined-outer-name
+def test_registration_processor_init(mock_config):
     """Test the RegistrationProcessor initialization."""
     processor = MockRegistrationProcessor(mock_config)
     assert processor.get_config() == mock_config
 
 
-def test_registration_processor_set_config(mock_config):  # pylint: disable=redefined-outer-name
+def test_registration_processor_set_config(mock_config):
     """Test the RegistrationProcessor set_config method."""
     processor = MockRegistrationProcessor(mock.MagicMock(spec=WatcherConfig))
     processor.set_config(mock_config)
@@ -174,38 +216,45 @@ def test_registration_processor_follow_sym_link():
     # Test with a non-symlink path
     path = mock.MagicMock()
     path.is_symlink.return_value = False
-    result = processor._follow_sym_link(path)  # pylint: disable=protected-access
+    result = processor._follow_sym_link(path)
     assert result == path
     path.resolve.assert_not_called()
 
     # Test with a symlink path
     path = mock.MagicMock()
     path.is_symlink.return_value = True
-    result = processor._follow_sym_link(path)  # pylint: disable=protected-access
+    result = processor._follow_sym_link(path)
     assert result == path
     path.resolve.assert_called_once()
 
 
-def test_registration_processor_copy_data_item_to_new_storage(
-    mock_config, mock_migration_api
-):  # pylint: disable=protected-access, redefined-outer-name
+def test_registration_processor_copy_data_item_to_new_storage(mock_config, mock_migration_api):
     """Test the RegistrationProcessor _copy_data_item_to_new_storage method."""
     processor = MockRegistrationProcessor(mock_config)
 
     with mock.patch.object(processor, "_check_target_storage_access", return_value=True):
-        # Test with migration enabled using mocked storage info
-        result = processor._initiate_migration("test-uuid")
+        # Test with migration enabled using mocked storage info and mocked dependency.
+        result = processor._initiate_migration("test-uuid", metadata=test_dependency.key)
         assert result == "test-migration-uuid"
+
+    mock_migration_api.return_value.copy_data_item.assert_called_once()
+    _, kwargs = mock_migration_api.return_value.copy_data_item.call_args
+    assert kwargs["request_body"] == {
+        "pb_id": test_dependency.key.pb_id,
+        "kind": test_dependency.key.kind,
+        "name": test_dependency.key.name,
+        "origin": test_dependency.key.origin,
+    }
 
     # Test with missing destination storage name
     mock_config.target_name = None
-    result = processor._initiate_migration("test-uuid")
+    result = processor._initiate_migration("test-uuid", metadata=None)
     assert result is None
 
     # Test with unreachable target storage
     mock_config.target_name = "test-destination-storage"
     with mock.patch.object(processor, "_check_target_storage_access", return_value=False):
-        result = processor._initiate_migration("test-uuid")
+        result = processor._initiate_migration("test-uuid", metadata=None)
         assert result is None
 
     # Test with API exception
@@ -263,13 +312,13 @@ def test_registration_processor_skips_child_registration_when_target_storage_unr
 
             assert mock_warning.call_count >= 1
             assert any(
-                "Target storage '%s' unaccessible" in str(call.args[0])
+                "Target storage '%s' inaccessible" in str(call.args[0])
                 and mock_config.target_name in str(call.args[1])
                 for call in mock_warning.call_args_list
                 if len(call.args) > 1
             )
             assert any(
-                "Target storage '%s' unaccessible: Skipping child item registration"
+                "Target storage '%s' inaccessible: Skipping child item registration"
                 in str(call.args[0])
                 for call in mock_warning.call_args_list
             )
@@ -278,7 +327,7 @@ def test_registration_processor_skips_child_registration_when_target_storage_unr
 
 def test_registration_processor_register_single_item(
     mock_config, mock_ingest_api, mock_migration_api, mock_data_product_metadata
-):  # pylint: disable=protected-access, redefined-outer-name, unused-argument
+):
     """Test the RegistrationProcessor _register_single_item method."""
     mock_config.uid_expiration_days = 7
     mock_config.oid_expiration_days = 1
@@ -290,13 +339,18 @@ def test_registration_processor_register_single_item(
         path_rel_to_watch_dir="test-item",
         item_type=ItemType.FILE,
         metadata=mock_data_product_metadata.return_value,
-        parent_uid=None,
+        parent_uid="00000000-0000-0000-0000-000000000001",
     )
 
     # Test with registration enabled
     with mock.patch.object(processor, "_check_target_storage_access", return_value=True):
-        result = processor._register_single_item(item)
+        result = processor._register_single_item(
+            item,
+            parent_uid="00000000-0000-0000-0000-000000000001",
+            migration_origin=test_migration_origin,
+        )
     assert result == "test-uuid"
+    assert item.uuid == "test-uuid"
     mock_ingest_api.return_value.register_data_item.assert_called_once()
     _, kwargs = mock_ingest_api.return_value.register_data_item.call_args
 
@@ -306,6 +360,7 @@ def test_registration_processor_register_single_item(
     assert kwargs["storage_name"] == mock_config.source_name
     assert kwargs["do_storage_access_check"] == mock_config.rclone_access_check_on_register
     assert kwargs["request_body"] == item.metadata.as_dict()
+    assert "parents" not in kwargs
 
     now = datetime.now()
     delta_uid = kwargs["uid_expiration"] - now
@@ -315,21 +370,20 @@ def test_registration_processor_register_single_item(
     assert timedelta(days=0) < delta_oid < timedelta(days=2), delta_oid
 
     # Test with registration disabled
-    # result = processor._register_single_item(item)
-    # assert result is None
+    result = processor._register_single_item(item)
+    assert result is None
 
-    # # Test with API exception
-    # mock_ingest_api.return_value.register_data_item.side_effect = OpenApiException("Test error")
-    # result = processor._register_single_item(item)
-    # assert result is None
+    # Test with API exception
+    mock_ingest_api.return_value.register_data_item.side_effect = OpenApiException("Test error")
+    result = processor._register_single_item(item)
+    assert result is None
 
 
 def test_registration_processor_register_container_items(
     mock_config,
     mock_ingest_api,
-    mock_migration_api,
     mock_data_product_metadata,
-):  # pylint: disable=protected-access, redefined-outer-name, unused-argument
+):
     """Test the RegistrationProcessor _register_container_items method."""
     processor = MockRegistrationProcessor(mock_config)
 
@@ -339,7 +393,7 @@ def test_registration_processor_register_container_items(
         item_type=ItemType.CONTAINER,
         metadata=mock_data_product_metadata.return_value,
     )
-    parent_item.uuid = "parent-uuid"
+    parent_item.uuid = "00000000-0000-0000-0000-000000000001"
 
     # Create child items
     child_item1 = Item(
@@ -347,7 +401,7 @@ def test_registration_processor_register_container_items(
         item_type=ItemType.FILE,
         metadata=None,
         parent=parent_item,
-        parent_uid="test-uuid",
+        parent_uid=parent_item.uuid,
     )
 
     child_item2 = Item(
@@ -355,24 +409,172 @@ def test_registration_processor_register_container_items(
         item_type=ItemType.FILE,
         metadata=None,
         parent=parent_item,
-        parent_uid="test-uuid",
+        parent_uid=parent_item.uuid,
     )
 
-    # Test with registration enabled
+    # Test child item registration
+    mock_ingest_api.return_value.register_data_item.side_effect = [
+        "00000000-0000-0000-0000-000000000002",
+        "00000000-0000-0000-0000-000000000003",
+    ]
     processor._register_container_items([child_item1, child_item2], parent_uid=parent_item.uuid)
     assert mock_ingest_api.return_value.register_data_item.call_count == 2
+    mock_ingest_api.return_value.update_data_item_children.assert_called_once_with(
+        update_data_item_request=UpdateDataItemRequest(
+            parent_data_item_uid=parent_item.uuid,
+            children=[
+                "00000000-0000-0000-0000-000000000002",
+                "00000000-0000-0000-0000-000000000003",
+            ],
+        )
+    )
 
     # Test with API exception
     mock_ingest_api.reset_mock()
-    mock_ingest_api.return_value.register_data_item.side_effect = OpenApiException("Test error")
+    mock_ingest_api.return_value.register_data_item.side_effect = [
+        "00000000-0000-0000-0000-000000000002",
+        OpenApiException("Test error"),
+    ]
     processor._register_container_items([child_item1, child_item2], parent_uid=parent_item.uuid)
     assert mock_ingest_api.return_value.register_data_item.call_count == 2
+    mock_ingest_api.return_value.update_data_item_children.assert_called_once_with(
+        update_data_item_request=UpdateDataItemRequest(
+            parent_data_item_uid=parent_item.uuid,
+            children=["00000000-0000-0000-0000-000000000002"],
+        )
+    )
+
+
+def test_container_children(
+    mock_config,
+    mock_ingest_api,
+    caplog,
+):
+    """Associate direct children with each container, continuing after API errors."""
+    processor = MockRegistrationProcessor(mock_config)
+
+    parent_item = Item(
+        path_rel_to_watch_dir="parent-item",
+        item_type=ItemType.CONTAINER,
+        metadata=None,
+    )
+    parent_item.uuid = "00000000-0000-0000-0000-000000000001"
+    nested_container = Item(
+        path_rel_to_watch_dir="parent-item/nested",
+        item_type=ItemType.CONTAINER,
+        metadata=None,
+        parent=parent_item,
+    )
+    root_child = Item(
+        path_rel_to_watch_dir="parent-item/file",
+        item_type=ItemType.FILE,
+        metadata=None,
+        parent=parent_item,
+    )
+    nested_child = Item(
+        path_rel_to_watch_dir="parent-item/nested/file",
+        item_type=ItemType.FILE,
+        metadata=None,
+        parent=nested_container,
+    )
+
+    mock_ingest_api.return_value.register_data_item.side_effect = [
+        "00000000-0000-0000-0000-000000000002",
+        "00000000-0000-0000-0000-000000000003",
+        "00000000-0000-0000-0000-000000000004",
+    ]
+    mock_ingest_api.return_value.update_data_item_children.side_effect = OpenApiException(
+        "Association failed"
+    )
+
+    with caplog.at_level(logging.ERROR):
+        processor._register_container_items(
+            [nested_container, root_child, nested_child],
+            parent_uid=parent_item.uuid,
+        )
+
+    assert mock_ingest_api.return_value.update_data_item_children.call_args_list == [
+        mock.call(
+            update_data_item_request=UpdateDataItemRequest(
+                parent_data_item_uid=parent_item.uuid,
+                children=[
+                    "00000000-0000-0000-0000-000000000002",
+                    "00000000-0000-0000-0000-000000000003",
+                ],
+            )
+        ),
+        mock.call(
+            update_data_item_request=UpdateDataItemRequest(
+                parent_data_item_uid="00000000-0000-0000-0000-000000000002",
+                children=["00000000-0000-0000-0000-000000000004"],
+            )
+        ),
+    ]
+    assert mock_ingest_api.return_value.register_data_item.call_count == 3
+    assert "Association failed" in caplog.text
+
+
+def test_register_container_items_does_not_pass_dependency_metadata(
+    mock_config,
+    mock_ingest_api,
+    mock_data_product_metadata,
+):
+    """Child items should not inherit the parent dependency key."""
+    processor = MockRegistrationProcessor(mock_config)
+
+    parent_item = Item(
+        path_rel_to_watch_dir="parent-item",
+        item_type=ItemType.CONTAINER,
+        metadata=mock_data_product_metadata.return_value,
+    )
+    parent_item.uuid = "00000000-0000-0000-0000-000000000001"
+
+    child_item1 = Item(
+        path_rel_to_watch_dir="child-item1",
+        item_type=ItemType.FILE,
+        metadata=None,
+        parent=parent_item,
+    )
+
+    child_item2 = Item(
+        path_rel_to_watch_dir="child-item2",
+        item_type=ItemType.FILE,
+        metadata=None,
+        parent=parent_item,
+    )
+
+    with mock.patch.object(processor, "_register_single_item") as mock_register:
+        mock_register.side_effect = [
+            "00000000-0000-0000-0000-000000000002",
+            "00000000-0000-0000-0000-000000000003",
+        ]
+        processor._register_container_items(  # call the real function
+            [child_item1, child_item2],
+            parent_uid=parent_item.uuid,
+            migration_origin=test_migration_origin,
+        )
+
+    # Check the first child is registered without a dependency key
+    mock_register.assert_any_call(
+        item=child_item1,
+        migrate=True,
+        parent_uid=parent_item.uuid,
+        migration_origin=test_migration_origin,
+    )
+
+    # Check the second child is registered without a dependency key
+    mock_register.assert_any_call(
+        item=child_item2,
+        migrate=False,
+        parent_uid=parent_item.uuid,
+        migration_origin=test_migration_origin,
+    )
 
 
 @mock.patch("ska_dlm_client.registration_processor._generate_dir_item_list")
 def test_registration_processor_generate_dir_item_list(
     mock_generate, mock_config, mock_data_product_metadata
-):  # pylint: disable=protected-access, redefined-outer-name
+):
     """Test the RegistrationProcessor _generate_dir_item_list method."""
     processor = MockRegistrationProcessor(mock_config)
 
@@ -389,16 +591,27 @@ def test_registration_processor_generate_dir_item_list(
     )
     mock_generate.return_value = [file_item]
 
-    processor.add_path("/test/abs/path", "rel/path")
+    processor.add_path("/test/abs/path", "rel/path", migration_origin=test_migration_origin)
     mock_generate.assert_called_once_with(
-        absolute_path="/test/abs/path", path_rel_to_watch_dir="rel/path"
+        absolute_path="/test/abs/path",
+        path_rel_to_watch_dir="rel/path",
     )
-    processor._register_single_item.assert_called_once_with(file_item)
-    processor._register_container_items.assert_called_once()
+    processor._register_single_item.assert_called_once_with(
+        file_item,
+        metadata=None,
+        migration_origin=test_migration_origin,
+    )
+    processor._register_container_items.assert_called_once_with(
+        item_list=[],
+        parent_uid="test-uuid",
+        migration_origin=test_migration_origin,
+    )
 
-    # Test with a single container item
+    # Test with a single container item and a Dependency key
     mock_generate.reset_mock()
     processor._register_single_item.reset_mock()
+    processor._register_container_items.reset_mock()
+
     container_item = Item(
         path_rel_to_watch_dir="container-item",
         item_type=ItemType.CONTAINER,
@@ -407,8 +620,23 @@ def test_registration_processor_generate_dir_item_list(
     )
     mock_generate.return_value = [container_item]
 
-    processor.add_path("/test/abs/path", "rel/path")
-    processor._register_single_item.assert_called_once()
+    processor.add_path(
+        "/test/abs/path",
+        "rel/path",
+        metadata=test_dependency.key,
+        migration_origin=test_migration_origin,
+    )
+
+    processor._register_single_item.assert_called_once_with(
+        container_item,
+        metadata=test_dependency.key,
+        migration_origin=test_migration_origin,
+    )
+    processor._register_container_items.assert_called_once_with(
+        item_list=[],
+        parent_uid="test-uuid",
+        migration_origin=test_migration_origin,
+    )
 
     # Test with multiple items (container + files)
     mock_generate.reset_mock()
@@ -441,11 +669,17 @@ def test_registration_processor_generate_dir_item_list(
 
     # Mock time.sleep to avoid waiting
     with mock.patch("time.sleep"):
-        processor.add_path("/test/abs/path", "rel/path")
+        processor.add_path("/test/abs/path", "rel/path", migration_origin=test_migration_origin)
 
-    processor._register_single_item.assert_called_once_with(container_item)
+    processor._register_single_item.assert_called_once_with(
+        container_item,
+        metadata=None,
+        migration_origin=test_migration_origin,
+    )
     processor._register_container_items.assert_called_once_with(
-        item_list=[file_item1, file_item2], parent_uid=container_item.uuid
+        item_list=[file_item1, file_item2],
+        parent_uid="test-uuid",
+        migration_origin=test_migration_origin,
     )
 
     # Test with no items
@@ -454,7 +688,7 @@ def test_registration_processor_generate_dir_item_list(
     processor._register_container_items.reset_mock()
     mock_generate.return_value = []
 
-    processor.add_path("/test/abs/path", "rel/path")
+    processor.add_path("/test/abs/path", "rel/path", migration_origin=test_migration_origin)
     processor._register_single_item.assert_not_called()
     processor._register_container_items.assert_not_called()
 
@@ -463,7 +697,7 @@ def test_registration_processor_generate_dir_item_list(
 @mock.patch("os.path.join")
 def test_registration_processor_register_data_products_from_watch_directory(
     mock_join, mock_listdir, mock_config
-):  # pylint: disable=redefined-outer-name
+):
     """Test the RegistrationProcessor register_data_products_from_watch_directory method."""
     processor = MockRegistrationProcessor(mock_config)
 
@@ -493,20 +727,3 @@ def test_registration_processor_register_data_products_from_watch_directory(
         absolute_path=f"{mock_config.directory_to_watch}/item3",
         path_rel_to_watch_dir="item3",
     )
-
-
-class MockRegistrationProcessor(RegistrationProcessor):
-    """A class to use for test of directory watcher."""
-
-    absolute_path: str
-    path_rel_to_watch_dir: str
-
-    def __init__(self, config):
-        """Initialize with default values."""
-        super().__init__(config)
-        self.absolute_path = ""
-        self.path_rel_to_watch_dir = ""
-
-    def _get_storage_info_from_name(self, storage_name: str) -> tuple[str, str]:
-        """Return fixed storage info without calling the real helper."""
-        return ("test-target", "SOLID")

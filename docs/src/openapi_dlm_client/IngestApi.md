@@ -6,6 +6,7 @@ Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**init_data_item**](IngestApi.md#init_data_item) | **POST** /ingest/init_data_item | Init Data Item
 [**register_data_item**](IngestApi.md#register_data_item) | **POST** /ingest/register_data_item | Register Data Item
+[**update_data_item_children**](IngestApi.md#update_data_item_children) | **POST** /ingest/update_data_item_children | Update Data Item Children
 
 
 # **init_data_item**
@@ -37,9 +38,9 @@ with ska_dlm_client.openapi.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = ska_dlm_client.openapi.IngestApi(api_client)
     item_name = 'item_name_example' # str | the item_name, can be empty, but then json_data has to be specified. (optional)
-    uid_phase = GAS # str |  (optional) (default to GAS)
+    uid_phase = 'GAS' # str |  (optional) (default to 'GAS')
     authorization = 'authorization_example' # str | Validated Bearer token with UserInfo (optional)
-    request_body = None # Dict[str, object] |  (optional)
+    request_body = None # Dict[str, Optional[object]] |  (optional)
 
     try:
         # Init Data Item
@@ -58,9 +59,9 @@ with ska_dlm_client.openapi.ApiClient(configuration) as api_client:
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **item_name** | **str**| the item_name, can be empty, but then json_data has to be specified. | [optional] 
- **uid_phase** | **str**|  | [optional] [default to GAS]
+ **uid_phase** | **str**|  | [optional] [default to &#39;GAS&#39;]
  **authorization** | **str**| Validated Bearer token with UserInfo | [optional] 
- **request_body** | [**Dict[str, object]**](object.md)|  | [optional] 
+ **request_body** | [**Dict[str, Optional[object]]**](object.md)|  | [optional] 
 
 ### Return type
 
@@ -123,8 +124,8 @@ with ska_dlm_client.openapi.ApiClient(configuration) as api_client:
     api_instance = ska_dlm_client.openapi.IngestApi(api_client)
     item_name = 'item_name_example' # str | item name to register with. Does not need to be unique.
     uri = 'uri_example' # str | the relative access path to the payload.
-    item_type = file # str |  (optional) (default to file)
-    target_phase = SOLID # str |  (optional) (default to SOLID)
+    item_type = 'file' # str |  (optional) (default to 'file')
+    target_phase = 'SOLID' # str |  (optional) (default to 'SOLID')
     uid_expiration = '2013-10-20T19:20:30+01:00' # datetime |  (optional)
     oid_expiration = '2013-10-20T19:20:30+01:00' # datetime |  (optional)
     storage_name = '' # str | the name of the configured storage volume (name or ID required). (optional) (default to '')
@@ -154,8 +155,8 @@ Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **item_name** | **str**| item name to register with. Does not need to be unique. | 
  **uri** | **str**| the relative access path to the payload. | 
- **item_type** | **str**|  | [optional] [default to file]
- **target_phase** | **str**|  | [optional] [default to SOLID]
+ **item_type** | **str**|  | [optional] [default to &#39;file&#39;]
+ **target_phase** | **str**|  | [optional] [default to &#39;SOLID&#39;]
  **uid_expiration** | **datetime**|  | [optional] 
  **oid_expiration** | **datetime**|  | [optional] 
  **storage_name** | **str**| the name of the configured storage volume (name or ID required). | [optional] [default to &#39;&#39;]
@@ -170,6 +171,76 @@ Name | Type | Description  | Notes
 ### Return type
 
 **str**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | Successful Response |  -  |
+**422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **update_data_item_children**
+> UpdateDataItemResponse update_data_item_children(update_data_item_request)
+
+Update Data Item Children
+
+Add child data items to a parent without duplicating existing associations.
+
+### Example
+
+
+```python
+import ska_dlm_client.openapi
+from ska_dlm_client.openapi.models.update_data_item_request import UpdateDataItemRequest
+from ska_dlm_client.openapi.models.update_data_item_response import UpdateDataItemResponse
+from ska_dlm_client.openapi.rest import ApiException
+from pprint import pprint
+
+# Defining the host is optional and defaults to http://localhost
+# See configuration.py for a list of all supported configuration parameters.
+configuration = ska_dlm_client.openapi.Configuration(
+    host = "http://localhost"
+)
+
+
+# Enter a context with an instance of the API client
+with ska_dlm_client.openapi.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = ska_dlm_client.openapi.IngestApi(api_client)
+    update_data_item_request = ska_dlm_client.openapi.UpdateDataItemRequest() # UpdateDataItemRequest | 
+
+    try:
+        # Update Data Item Children
+        api_response = api_instance.update_data_item_children(update_data_item_request)
+        print("The response of IngestApi->update_data_item_children:\n")
+        pprint(api_response)
+    except Exception as e:
+        print("Exception when calling IngestApi->update_data_item_children: %s\n" % e)
+```
+
+
+
+### Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **update_data_item_request** | [**UpdateDataItemRequest**](UpdateDataItemRequest.md)|  | 
+
+### Return type
+
+[**UpdateDataItemResponse**](UpdateDataItemResponse.md)
 
 ### Authorization
 

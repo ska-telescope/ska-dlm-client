@@ -23,9 +23,9 @@ ska_dlm:
 # --- Shared client configuration ---
 ska_dlm_client:
   image: artefact.skao.int/ska-dlm-client
-  version: "2.2.0" # make sure this image is compatible with the server version that's running
+  version: "2.3.0" # make sure this image is compatible with the server version that's running
   imagePullPolicy: Always
-  securityContext: {}
+  securityContext: {}  # Optional pod-level security context applied to both watcher pods.
 
 
 # --- Component configurations ---
@@ -53,8 +53,11 @@ directory_watcher:
   pvc:
     name: shared
     read_only: false
+    sub_path: dlmw # If empty, the entire root directory of the PVC will be mounted.
   tolerations: []
   affinity: {}
+  securityContext: # Optional container-level security context for the directory-watcher.
+    runAsGroup: 1001 # Ensure root-created files are group-owned by ska-dlm and readable via SFTP.
 
 startup_verification: # Test directory_watcher at startup
   enabled: false  # Keep false for now because this code hasn't been maintained recently
@@ -85,7 +88,7 @@ configdb_watcher:
   pvc:
     name: shared
     read_only: false
-    sub_path: # Optional
+    sub_path: # If empty, the entire root directory of the PVC will be mounted.
   sdp_config:
     etcd_url:  # e.g., "http://some-external-etcd.namespace:port". Leave empty when using the local etcd service.
     path: ""      # optional
@@ -93,7 +96,8 @@ configdb_watcher:
       enabled: true  # deploy a local etcd service
       image: "artefact.skao.int/ska-sdp-etcd"
       tag: "3.5.9"
-
+  securityContext: # Optional container-level security context for the configdb-watcher.
+    runAsGroup: 1001 # Ensure root-created files are group-owned by ska-dlm and readable via SFTP.
 
 # --- Auxiliary utility images ---
 kubectl:  # the kubectl image used for k8s readiness testing

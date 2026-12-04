@@ -2,6 +2,8 @@
 {{- $etcd_url := .Values.configdb_watcher.sdp_config.etcd_url | default "" | trim -}}
 {{- $local_etcd_enabled := .Values.configdb_watcher.sdp_config.local_etcd.enabled -}}
 
+{{- include "mychart.validateStoragePaths" . -}}
+
 {{- if and $local_etcd_enabled (ne $etcd_url "") -}}
 {{- fail "Invalid config: choose ONE etcd option for configdb_watcher. Either set configdb_watcher.sdp_config.etcd_url and set configdb_watcher.sdp_config.local_etcd.enabled=false, OR leave configdb_watcher.sdp_config.etcd_url empty and set configdb_watcher.sdp_config.local_etcd.enabled=true." -}}
 {{- end -}}
@@ -47,6 +49,10 @@ spec:
         {{- include "ska-dlm-client.configdb-watcher.labels" . | nindent 8 }}
     spec:
       dnsPolicy: ClusterFirst
+      {{- with .Values.ska_dlm_client.securityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
 
       # if bringing up a local etcd service, wait for the pod to be ready
       {{ if .Values.configdb_watcher.sdp_config.local_etcd.enabled }}
@@ -78,7 +84,10 @@ spec:
       - name: configdb-watcher
         image: {{ .Values.ska_dlm_client.image }}:{{ .Values.ska_dlm_client.version }}
         imagePullPolicy: {{ .Values.ska_dlm_client.imagePullPolicy }}
-
+        {{- with .Values.directory_watcher.securityContext }}
+        securityContext:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         env:
           # Where ska_sdp_config.Config() should look for etcd / ConfigDB
           {{- include "ska-dlm-client.configdb-watcher.sdp-config-env" . | nindent 10 }}
@@ -144,7 +153,7 @@ spec:
 
         volumeMounts:
           - name: data-product-storage
-            mountPath: /dlm/product_dir
+            mountPath: {{ $.Values.configdb_watcher.directory_to_watch }}
             {{- if $.Values.configdb_watcher.pvc.read_only }}
             readOnly: true
             {{- end }}
