@@ -78,13 +78,10 @@ have incompatible Compose services or APIs and will need additional adaptation.
 The stack uses dedicated container, network and volume names, but its host ports
 must be free.
 
-For servers that create destination child records when publishing a container
-migration, start either watcher with `--server-manages-child-migrations`. This
-registers the source tree before requesting the migration and avoids duplicate
-destination records. The integration stack enables this for its embedded-worker
-server configuration; the default preserves compatibility with older servers.
-For Helm deployments, set `server_manages_child_migrations: true` under each
-watcher that connects to such a server, and configure its `request_url`.
+The client assumes the server creates destination child records when publishing
+a container migration. It registers the complete source tree before requesting
+the migration, avoiding duplicate destination records. Use a compatible server
+revision that supports this behavior.
 
 Run all tests (unit and integration) against a server revision:
 

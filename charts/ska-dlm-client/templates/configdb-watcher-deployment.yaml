@@ -127,11 +127,6 @@ spec:
             value: "true"
           {{- end }}
 
-          {{- if .Values.configdb_watcher.server_manages_child_migrations }}
-          - name: SERVER_MANAGES_CHILD_MIGRATIONS
-            value: "true"
-          {{- end }}
-
           - name: WATCHER_HOSTNAME
             value: {{ include "ska-dlm-client.fullname" . }}-configdb-watcher.{{ .Release.Namespace }}
 

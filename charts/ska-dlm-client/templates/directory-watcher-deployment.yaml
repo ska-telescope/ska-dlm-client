@@ -99,10 +99,6 @@ spec:
           - name: INCLUDE_EXISTING
             value: "true"
           {{- end }}
-          {{- if .Values.directory_watcher.server_manages_child_migrations }}
-          - name: SERVER_MANAGES_CHILD_MIGRATIONS
-            value: "true"
-          {{- end }}
           - name: WATCHER_HOSTNAME
             value: {{ include "ska-dlm-client.fullname" . }}-directory-watcher.{{ .Release.Namespace }}
           {{- if .Values.directory_watcher.uid_expiration_days }}

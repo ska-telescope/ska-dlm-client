@@ -21,15 +21,10 @@ def render_chart(chart: str, *options: str) -> list[dict]:
     return [document for document in yaml.safe_load_all(output) if document]
 
 
-@pytest.mark.parametrize("enabled", [False, True])
-def test_watchers_receive_request_url_and_migration_mode(enabled):
-    """Both watcher deployments receive the configured server options."""
+def test_watchers_receive_request_url_without_migration_mode_option():
+    """Both watcher deployments receive request URLs without a migration-mode flag."""
     manifests = render_chart(
         "charts/ska-dlm-client",
-        "--set",
-        f"configdb_watcher.server_manages_child_migrations={str(enabled).lower()}",
-        "--set",
-        f"directory_watcher.server_manages_child_migrations={str(enabled).lower()}",
         "--set",
         "configdb_watcher.request_url=http://request-configdb",
         "--set",
@@ -49,9 +44,7 @@ def test_watchers_receive_request_url_and_migration_mode(enabled):
             for entry in deployments[watcher]["spec"]["template"]["spec"]["containers"][0]["env"]
         }
         assert env["REQUEST_URL"] == request_url
-        assert ("SERVER_MANAGES_CHILD_MIGRATIONS" in env) is enabled
-        if enabled:
-            assert env["SERVER_MANAGES_CHILD_MIGRATIONS"] == "true"
+        assert "SERVER_MANAGES_CHILD_MIGRATIONS" not in env
 
 
 def test_helm_test_hook_uses_script_arguments():

@@ -27,14 +27,6 @@ def test_process_args_uses_request_url():
     assert config.request_configuration.host == "http://dlm_request:80"
 
 
-def test_process_args_enables_server_managed_children():
-    """Pass the server-managed migration option to the watcher configuration."""
-    args = WatcherArgs().parser.parse_args(
-        ["--directory-to-watch", "/dlm/product_dir", "--server-manages-child-migrations"]
-    )
-    assert process_args(args).server_manages_child_migrations is True
-
-
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("create_first", "include_existing", "expected_count"),

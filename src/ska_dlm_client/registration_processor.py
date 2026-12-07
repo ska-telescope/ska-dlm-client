@@ -379,78 +379,6 @@ class RegistrationProcessor:
             migration_result=migration_result,
         )
 
-    def _migrate_item(
-        self,
-        migrate,
-        item,
-        uuid,
-        api_ingest,
-        metadata: Dependency.Key | dict | None = None,
-        migration_origin: str | None = None,
-    ) -> None:
-        """Migrate the last registered item."""
-        source_name = getattr(self._config, "source_name", None) or getattr(
-            self._config, "source_storage", None
-        )  # TODO (DMAN-204): rename storage_name to source_storage in Dir Watcher
-        target_name = getattr(
-            self._config,
-            "target_name",
-            None,
-        )
-        if migrate:
-            self._migrate_registered_item(item, uuid, metadata, migration_origin)
-        elif (
-            target_name is not None
-            and source_name != target_name
-            and not getattr(self._config, "server_manages_child_migrations", False)
-        ):
-            if not self._check_target_storage_access(target_name):
-                logger.warning(
-                    "Target storage '%s' inaccessible: Skipping child item registration",
-                    target_name,
-                )
-                return
-
-            # register not explicitly migrated items on target storage
-            # get the oid of the already registered item on the source storage
-            resp = []
-            oid = None
-            try:
-                resp = self.api_request.query_data_item(uid=uuid)
-                if resp:
-                    oid = resp[0]["oid"]
-            except Exception as exc:
-                logger.error("Failed to query data item with uid %s, %s", uuid, exc)
-            try:
-                # NOTE: default expiration on dlm-archive is 1 year
-                uid_expiration = (
-                    datetime.now() + timedelta(days=365) if target_name == "dlm-archive" else None
-                )
-                init_item = {
-                    "item_name": str(item.path_rel_to_watch_dir),
-                    "oid": oid,
-                    "storage_id": self.target_storage_id,
-                    "uid_phase": self.target_storage_phase,
-                    "uri": str(item.path_rel_to_watch_dir),
-                    "target_phase": "SOLID",
-                    "item_type": item.item_type,
-                    "item_state": "READY",
-                    "item_owner": "SKA",
-                    "uid_expiration": uid_expiration,
-                    "item_size": item.item_size,
-                    "decompressed_size": item.decompressed_size,
-                }
-
-                response = api_ingest.init_data_item(request_body=init_item)
-                logger.debug("register_data_item response: %s", response)
-            except OpenApiException as err:
-                logger.error("OpenApiException caught during child item registration")
-                if isinstance(err, ApiException):
-                    logger.error("ApiException: %s", err.body)
-                logger.error("%s", err)
-                logger.error("Ignoring and continuing.....")
-        # The return value is the UUID of the top level item.
-
     def _register_single_item(
         self,
         item: Item,
@@ -532,18 +460,16 @@ class RegistrationProcessor:
                 logger.error("Ignoring and continuing.....")
                 return None
 
-            if not register_only:
+            if not register_only and migrate:
                 if not self._check_target_storage_access(target_name):
                     logger.warning(
                         "Target storage '%s' inaccessible: Skipping child item registration",
                         target_name,
                     )
                     return None
-                self._migrate_item(
-                    migrate=migrate,
+                self._migrate_registered_item(
                     item=item,
                     uuid=dlm_registration_uuid,
-                    api_ingest=api_ingest,
                     metadata=metadata,
                     migration_origin=migration_origin,
                 )
@@ -679,26 +605,24 @@ class RegistrationProcessor:
         logger.debug("Items identified in %s: %s", absolute_path, item_list)
         # Register the container directory first so that its uuid can be used for the files.
         parent_item = item_list[0]
-        server_manages_children = getattr(self._config, "server_manages_child_migrations", False)
         parent_uuid = self._register_single_item(
             parent_item,
-            migrate=not server_manages_children,
+            migrate=False,
             metadata=metadata,
             migration_origin=migration_origin,
         )
-        if server_manages_children and parent_uuid is None:
+        if parent_uuid is None:
             return None
         time.sleep(1)
         item_list.remove(parent_item)
         registered_children = self._register_container_items(
             item_list=item_list, parent_uid=parent_uuid, migration_origin=migration_origin
         )
-        if server_manages_children and not registered_children:
+        if not registered_children:
             logger.error("Cannot migrate %s: source child registration failed", absolute_path)
             return None
         if (
-            server_manages_children
-            and parent_uuid is not None
+            parent_uuid is not None
             and self._config.target_name
             and self._config.source_name != self._config.target_name
         ):

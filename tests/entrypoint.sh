@@ -22,7 +22,6 @@ case "$watcher_mode" in
           --readiness-probe-file "${READINESS_PROBE_FILE:-/tmp/dlm-client-ready}" \
           ${UID_EXPIRATION_DAYS:+--uid-expiration-days ${UID_EXPIRATION_DAYS}} \
           ${OID_EXPIRATION_DAYS:+--oid-expiration-days ${OID_EXPIRATION_DAYS}} \
-          ${SERVER_MANAGES_CHILD_MIGRATIONS:+--server-manages-child-migrations} \
           ${SKIP_RCLONE_ACCESS_CHECK_ON_REGISTER:+--skip-rclone-access-check-on-register} \
           ${USE_POLLING_WATCHER:+--use-polling-watcher}"
         ;;
@@ -41,7 +40,6 @@ case "$watcher_mode" in
           --watcher-hostname ${WATCHER_HOSTNAME:-$(hostname)} \
           ${UID_EXPIRATION_DAYS:+--uid-expiration-days ${UID_EXPIRATION_DAYS}} \
           ${OID_EXPIRATION_DAYS:+--oid-expiration-days ${OID_EXPIRATION_DAYS}} \
-          ${SERVER_MANAGES_CHILD_MIGRATIONS:+--server-manages-child-migrations} \
           ${QUEUE_CONNECTION_STRING:+--queue-connection-string ${QUEUE_CONNECTION_STRING}} \
           ${QUEUE_EXCHANGE_NAME:+--queue-exchange-name ${QUEUE_EXCHANGE_NAME}} "
         ;;

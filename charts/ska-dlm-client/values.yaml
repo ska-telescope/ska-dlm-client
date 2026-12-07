@@ -48,7 +48,6 @@ directory_watcher:
   oid_expiration_days:  # leave empty to use DB default, 2099-12-31T23:59:59
   use_polling_watcher: false  # false means using the iNotify-based watcher, which might not work with networked filesystems.
   skip_rclone_access_check_on_register: false
-  server_manages_child_migrations: false
   include_existing: false
   # Kubernetes' internal DNS resolves service names to the correct IP addresses automatically.
   # If these services run in another namespace, use e.g. ska-dlm-ingest.other-namespace:port
@@ -76,7 +75,6 @@ configdb_watcher:
   storage_url: "http://ska-dlm-storage"
   migration_url: "http://ska-dlm-migration"
   include_existing: false
-  server_manages_child_migrations: false
   source_name: configdb-watcher
   source_phase: "GAS"
   directory_to_watch: /dlm/product_dir

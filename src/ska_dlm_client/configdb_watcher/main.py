@@ -65,7 +65,6 @@ def process_args(args: argparse.Namespace) -> SdpWatcherConfig:
         location=args.location,
         queue_connection_string=args.queue_connection_string,
         queue_exchange_name=args.queue_exchange_name,
-        server_manages_child_migrations=getattr(args, "server_manages_child_migrations", False),
     )
 
 
