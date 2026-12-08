@@ -13,6 +13,7 @@ services:
     image: dlm-client-integration/gateway
     container_name: dlm-client-integration-dlm_gateway
     healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/heartbeat', timeout=5)"]
       # Starting the gateway's workers can take longer on constrained CI runners.
       start_period: 180s
       timeout: 30s
