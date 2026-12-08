@@ -8,7 +8,7 @@ project = "ska-dlm-client"
 html_title = "SKA DLM Client"
 copyright = "2024, ICRAR"
 author = "Mark Boulton <mark.boulton@uwa.edu.au>"
-release = "2.2.0"
+release = "2.3.0"
 
 extensions = [
     "sphinx.ext.autodoc",
@@ -21,7 +21,10 @@ extensions = [
 # You can specify multiple suffix as a list of string:
 source_suffix = ['.rst', '.md']
 
-exclude_patterns = []
+exclude_patterns = [
+    "openapi_dlm_client/**",
+    "openapi_readme.md",
+]
 
 html_css_files = [
     'css/custom.css',
@@ -33,7 +36,11 @@ html_theme_options = {}
 # autodoc_mock_imports = [
 # ]
 
-intersphinx_mapping = {'python': ('https://docs.python.org/3.10', None)}
+intersphinx_mapping = {
+    "python": ("https://docs.python.org/3.12/", None),
+    "ska_sdp_config": ("https://developer.skao.int/projects/ska-sdp-config/en/latest/", None),
+    "watchdog": ("https://python-watchdog.readthedocs.io/en/stable/", None),
+}
 
 nitpicky = True
 

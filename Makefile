@@ -50,8 +50,13 @@ run-all-tests:
 	bash ./scripts/dlm-integration.sh run-all-tests
 
 docs-pre-build:
-	poetry config virtualenvs.create false
-	poetry install --no-root --only docs
+# Preserve CI behaviour without modifying local Poetry configuration.
+	@if [ -n "$$CI" ]; then \
+		poetry config virtualenvs.create false; \
+		poetry install --no-root --only docs; \
+	else \
+		POETRY_VIRTUALENVS_CREATE=true poetry install --no-root --only docs; \
+	fi
 
 .PHONY: docs-pre-build openapi-code-from-local-dlm
 

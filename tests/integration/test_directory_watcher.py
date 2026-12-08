@@ -95,6 +95,7 @@ def test_auto_migration(  # this test is flaky
             if time() >= deadline:
                 break
             sleep(2)
+
         assert result.returncode != 0, f"File {dst} still exists. Automatic deletion failed."
         assert deleted_source["item_state"] == "DELETED", deleted_source
         assert deleted_source["deleted"] is True

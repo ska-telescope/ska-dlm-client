@@ -278,6 +278,7 @@ async def test_configdb_watcher_higher_dir(
 
     # This migration transfers thousands of files through the test SFTP services.
     statuses = _wait_for_dependency_status(PB_ID, flow_name, timeout_s=300)
+
     assert "FINISHED" in statuses, f"Expected FINISHED, got {statuses}"
 
     representative_items = [

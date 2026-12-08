@@ -84,7 +84,10 @@ spec:
       - name: configdb-watcher
         image: {{ .Values.ska_dlm_client.image }}:{{ .Values.ska_dlm_client.version }}
         imagePullPolicy: {{ .Values.ska_dlm_client.imagePullPolicy }}
-
+        {{- with .Values.directory_watcher.securityContext }}
+        securityContext:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         env:
           # Where ska_sdp_config.Config() should look for etcd / ConfigDB
           {{- include "ska-dlm-client.configdb-watcher.sdp-config-env" . | nindent 10 }}
