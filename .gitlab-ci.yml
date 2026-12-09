@@ -2,7 +2,7 @@ variables:
   GIT_SUBMODULE_STRATEGY: recursive
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   CI_POETRY_VERSION: 2.5.1
-  DLM_SERVER_REF: 97a23c17add8a196f06c42ad0d30c506746f00dc
+  DLM_SERVER_REF: ad6f77600f20c1d690a5b9c760c5c529e1d2d762
 
 
 # Enable caching for python
