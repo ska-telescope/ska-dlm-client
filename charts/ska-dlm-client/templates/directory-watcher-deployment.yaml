@@ -64,6 +64,8 @@ spec:
             value: {{ .Values.global.location_name | quote }}
           - name: STORAGE_URL
             value: {{ .Values.directory_watcher.storage_url | quote }}
+          - name: REQUEST_URL
+            value: {{ .Values.directory_watcher.request_url | quote }}
           - name: DIRECTORY_TO_WATCH
             value: {{ .Values.directory_watcher.directory_to_watch | quote }}
           - name: SOURCE_NAME

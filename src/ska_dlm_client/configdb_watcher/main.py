@@ -57,6 +57,7 @@ def process_args(args: argparse.Namespace) -> SdpWatcherConfig:
     return SdpWatcherConfig(
         source_phase=args.source_phase,
         ingest_url=args.ingest_url,
+        request_url=args.request_url,
         storage_url=args.storage_url,
         migration_url=args.migration_url,
         target_name=args.target_name,

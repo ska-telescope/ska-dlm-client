@@ -13,6 +13,7 @@ case "$watcher_mode" in
           --target-name ${TARGET_NAME:-dlm-archive} \
           --migration-url ${MIGRATION_URL:-http://dlm_migration:8004} \
           --storage-url ${STORAGE_URL:-http://dlm_storage:8003} \
+          --request-url ${REQUEST_URL:-http://dlm_request:8002} \
           --ingest-url ${INGEST_URL:-http://dlm_ingest:8001} \
           --watcher-hostname ${WATCHER_HOSTNAME:-$(hostname)} \
           --readiness-probe-file "${READINESS_PROBE_FILE:-/tmp/dlm-client-ready}" \
@@ -29,6 +30,7 @@ case "$watcher_mode" in
           --directory-to-watch ${DIRECTORY_TO_WATCH:-/dlm/product_dir} \
           --target-name ${TARGET_NAME:-dlm-archive} \
           --storage-url ${STORAGE_URL:-http://dlm_storage:8003} \
+          --request-url ${REQUEST_URL:-http://dlm_request:8002} \
           --migration-url ${MIGRATION_URL:-http://dlm_migration:8004} \
           --ingest-url ${INGEST_URL:-http://dlm_ingest:8001} \
           --etcd-url ${ETCD_URL:-http://etcd:2379} \

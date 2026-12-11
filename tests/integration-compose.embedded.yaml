@@ -1,0 +1,5 @@
+services:
+  rclone-key-init:
+    image: dlm-client-integration/rclone-key-bootstrap
+  dlm_rclone_worker:
+    image: dlm-client-integration/rclone-worker

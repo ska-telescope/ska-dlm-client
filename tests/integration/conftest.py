@@ -32,7 +32,6 @@ REQUEST_URL = os.getenv("REQUEST_URL", "http://dlm_request:8002")
 STORAGE_URL = os.getenv("STORAGE_URL", "http://dlm_storage:8003")
 MIGRATION_URL = os.getenv("MIGRATION_URL", "http://dlm_migration:8004")
 POSTGREST_URL = os.getenv("POSTGREST_URL", "http://dlm_postgrest:3000")
-RCLONE_BASE = os.getenv("RCLONE_BASE", "https://dlm_rclone:5572")
 ETCD_URL = os.getenv("ETCD_URL", "http://etcd:2379")
 
 # Test constants to set up common end points: SKA-DEV location and dlm-archive storage
@@ -41,13 +40,18 @@ LOCATION_TYPE = os.getenv("LOCATION_TYPE", LocationType.LOCAL_DEV.value)
 LOCATION_COUNTRY = os.getenv("LOCATION_COUNTRY", LocationCountry.AU.value)
 LOCATION_CITY = os.getenv("LOCATION_CITY", "Marksville")
 LOCATION_FACILITY = os.getenv("LOCATION_FACILITY", "local")  # TODO: query lookup table
-TARGET_ROOT = os.getenv("TARGET_ROOT", "/dlm-archive")
+TARGET_ROOT = os.getenv("TARGET_ROOT", "/dlm/archive")
 TGT_STORAGE_PHASE = os.getenv("TARGET_PHASE", "SOLID")
 RCLONE_CONFIG_TARGET = {
     "name": "dlm-archive",
-    "type": "alias",
+    "type": "sftp",
     "root_path": "/",
-    "parameters": {"remote": "/"},
+    "parameters": {
+        "host": "dlm_archive",
+        "port": 2222,
+        "user": "dlm",
+        "key_file": "/root/.ssh/id_rsa",
+    },
 }
 
 STORAGE_INTERFACE = StorageInterface.POSIX
@@ -84,6 +88,14 @@ def setup_testing(
         location_facility=location_facility,
     )
 
+    with api_client.ApiClient(api_configuration) as client:
+        existing = storage_api.StorageApi(client).query_storage(storage_name=rclone_config["name"])
+    if existing and existing[0].get("storage_config"):
+        if not any(row["config"] == rclone_config for row in existing[0]["storage_config"]):
+            raise ValueError(f"Existing test storage has a different configuration: {existing}")
+        # Embedded workers configure remotes per operation, not through the old daemon API.
+        return location_id, existing[0]["storage_id"]
+
     storage_id = get_or_init_storage(
         storage_name=rclone_config["name"],
         storage_url=api_configuration.host,
@@ -110,6 +122,34 @@ def _common_dlm_endpoints(storage_configuration: Configuration) -> tuple[str, st
     """Ensure the shared location and archive storage exist."""
     logger.debug(">>> setup_testing() fixture called")
     return setup_testing(storage_configuration)
+
+
+@pytest.fixture(scope="session")
+def migration_source_storage(storage_configuration: Configuration) -> str:
+    """Provide a shared local source outside either watcher's monitored directory."""
+    _, storage_id = setup_testing(
+        storage_configuration,
+        target_root="/dlm",
+        target_phase="GAS",
+        rclone_config={
+            "name": "migration-state-source",
+            "type": "local",
+            "root_path": "/",
+            "parameters": {},
+        },
+    )
+    return storage_id
+
+
+@pytest.fixture(scope="session")
+def migration_denied_storage(storage_configuration: Configuration) -> str:
+    """Provide an SFTP destination outside the archive user's permitted directory."""
+    _, storage_id = setup_testing(
+        storage_configuration,
+        target_root="/root",
+        rclone_config={**RCLONE_CONFIG_TARGET, "name": "migration-state-denied"},
+    )
+    return storage_id
 
 
 # --- OpenAPI client deserialization patch (handles Optional[Dict[str, object]]) ---
@@ -192,6 +232,13 @@ def request_configuration(request) -> Configuration:
     """Request API client config."""
     request.getfixturevalue("dlm_service_readiness")
     return Configuration(host=REQUEST_URL)
+
+
+@pytest.fixture(scope="session")
+def ingest_configuration(request) -> Configuration:
+    """Ingest API client config."""
+    request.getfixturevalue("dlm_service_readiness")
+    return Configuration(host=INGEST_URL)
 
 
 @pytest.fixture(scope="session")
