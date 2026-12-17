@@ -135,33 +135,6 @@ ConfigDB Watcher component
 - ``securityContext``: Container-level security context updated during deployment. See :ref:`the note on user and group permissions <security-context-permissions>` for further details.
 
 
-Startup Verification (not currently operational)
-------------------------------------------------
-
-- ``startup_verification``: Whether to enable startup verification. Set to ``false`` because this feature requires maintenance and is currently unsupported.
-
-A ``startup verification`` can be enabled during the deployment of the watcher Helm chart. This will exercise the ``directory watcher`` by:
-
-- Adding a data item to the watch directory.
-- Giving the directory watcher a short amount of time to detect and register the data item.
-- Querying the DLM request service for the data item name.
-- Reporting a ``PASSED`` or ``FAILED`` response (based on the result) to the logs and exiting.
-
-To check the logs of the startup verification pod:
-
-.. code-block:: shell
-
-   kubectl logs <ska dlm client startup-verification pod name>
-
-Sample output:
-
-.. code-block:: none
-
-   2025-04-21 13:08:33,187 - INFO -
-   PASSED startup tests
-   2025-04-21 13:08:33,187 - INFO - Startup verification completed.
-
-If ``enabled.true``, need to specify the full HTTP URL of the request server, ``request_url`` (E.g., ``<http://service.namespace:port>``).
 
 ConfigDB Watcher component
 --------------------------

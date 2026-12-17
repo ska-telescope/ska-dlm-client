@@ -51,9 +51,6 @@ directory_watcher:
     read_only: false
     sub_path: # If empty, the entire root directory of the PVC will be mounted.
 
-startup_verification:
-  enabled: false
-
 configdb_watcher:
   # Settings specific to configdb_watcher
   enabled: true
