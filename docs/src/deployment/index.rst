@@ -28,7 +28,7 @@ Retrieve the available release tags and check out the desired release:
 .. note::
 
    Before continuing, confirm that the DLM **server** service pods are running.
-   See the `installation guide for DLM server <https://developer.skao.int/projects/ska-data-lifecycle/en/latest/guides/installation/helm_install.html>`_ (*WIP*).
+   See the `installation guide for DLM server <https://developer.skao.int/projects/ska-data-lifecycle/en/latest/guides/installation/helm_install.html>`_.
 
 
 Before deploying, verify that the running DLM server version is compatible with the dlm-client release you intend to deploy.
@@ -136,30 +136,6 @@ ConfigDB Watcher component
 
 
 
-ConfigDB Watcher component
---------------------------
-
-- ``enabled``: Whether to deploy the ``configdb-watcher`` component.
-- ``ingest_url``: Full HTTP URL of the ingest server. E.g., ``<http://service.namespace:port>``
-- ``request_url``: Full HTTP URL of the request server.
-- ``storage_url``: Full HTTP URL of the storage server. E.g., ``<http://service.namespace:port>``
-- ``migration_url``: Full HTTP URL of the migration server. E.g., ``<http://service.namespace:port>``
-- ``include_existing``: If true, registers & migrates all existing COMPLETED data-products found in the etcd DB at startup.
-- ``source_name``: Storage where the new data appears.
-- ``source_phase``: Optional, Phase of the source storage (default ``GAS``).
-- ``directory_to_watch``: Directory used to generate URIs for the DLM database.
-- ``target_name``: Target storage (where new data will be migrated to). Default is ``dlm-archive``.
-- ``uid_expiration_days``: Number of days from now until this UID expires. 0 = expire immediately. Leave empty to use DB default: now() + 24:00.
-- ``oid_expiration_days``: Number of days from now until this OID expires. Leave empty to use DB default: 2099-12-31T23:59:59.
-- ``queue_connection_string``: RabbitMQ connection URL used by the ConfigDB watcher. The credentials must match ``rabbitmq.auth`` in the DLM server configuration.
-- ``queue_exchange_name``: RabbitMQ exchange used by the ConfigDB watcher. Must match ``outbox.rabbitmq.exchange`` in the DLM server configuration.
-- ``pvc.name``: Name of the volume to mount into the configdb-watcher pod.
-- ``pvc.read_only``: Set to ``true`` to limit the scope of what the configdb-watcher can do. Needs to be ``false`` to allow for data deletion.
-- ``pvc.sub_path``: Optional subpath within the volume. If not set, the entire root directory of the PVC will be mounted.
-- ``sdp_config.etcd_url``: Full URL of the external ConfigDB (etcd) service, for example ``http://my-etcd.other-namespace:2379``. To deploy a local etcd instance instead, leave this empty and set ``sdp_config.local_etcd.enabled`` to ``true``.
-- ``sdp_config.local_etcd.enabled``: Optionally enable a local etcd instance (for testing purposes).
-
-
 Kafka Watcher component (deprecated)
 ------------------------------------
 
@@ -178,6 +154,7 @@ Once you have customised your ``values.yaml`` file, deploy dlm-client to a Kuber
    helm upgrade --install ska-dlm-client [-n <namespace>] charts/ska-dlm-client
 
 If no namespace is specified, the default namespace associated with your current Kubernetes context will be used.
+
 
 Example Deployment
 ------------------
