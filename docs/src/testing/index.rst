@@ -28,4 +28,4 @@ Run all tests on your local machine (unit and integration) alongside the DLM ser
 
 .. code-block:: shell
 
-    make all-tests
+    make all-tests DLM_SERVER_REF=<tag-or-commit>

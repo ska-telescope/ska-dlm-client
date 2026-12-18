@@ -2,7 +2,7 @@ Introduction
 =============
 
 
-Welcome to ska-dlm-client's documentation (*WIP*)! The ``ska_dlm_client`` package provides high-level client tools for interacting with the `SKA Data Lifecycle Management (DLM) system <https://developer.skao.int/projects/ska-data-lifecycle/en/latest/overview/index.html>`_,
+Welcome to ska-dlm-client's documentation! The ``ska_dlm_client`` package provides high-level client tools for interacting with the `SKA Data Lifecycle Management (DLM) system <https://developer.skao.int/projects/ska-data-lifecycle/en/latest/overview/index.html>`_,
 supporting the ingestion of data products along with their associated metadata.
 
 Two supported clients are available:

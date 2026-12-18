@@ -1,5 +1,13 @@
 # Version History
 
+## Development
+
+* Removed obsolete startup verification feature.
+* Aligned the DLM client with the updated migration server, including server-managed destination child records for container migrations.
+* Updated integration tests to build and run against a specified DLM server revision (DLM_SERVER_REF), rather than a fixed prebuilt image.
+* Added support for embedded Rclone worker and legacy Rclone server deployments in the integration test harness.
+* Added support for the CONSTRUCTING and IRRECONCILABLE migration states and migration events without an OID.
+
 ## 2.3.0
 
 ### Updated

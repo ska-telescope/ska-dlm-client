@@ -323,6 +323,6 @@ async def start_rabbitmq_consumer(
     except Exception as e:  # pylint: disable=broad-except
         logging.warning(
             "RabbitMQ consumer could not be started: %s. "
-            "ConfigDB watcher will continue without RabbitMQ. (WIP, DMAN-213)",
+            "ConfigDB watcher will continue without RabbitMQ.",
             e,
         )

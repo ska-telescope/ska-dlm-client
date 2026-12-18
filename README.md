@@ -48,7 +48,7 @@ The standard deployment of the ska-dlm-client within the SKA Kubernetes environm
 helm upgrade --install ska-dlm-client charts/ska-dlm-client
 ```
 
-For a detailed guide please see [ReadTheDocs](https://developer.skao.int/projects/ska-dlm-client/en/latest/deployment/index.html) (WIP).
+For a detailed guide please see [ReadTheDocs](https://developer.skao.int/projects/ska-dlm-client/en/latest/deployment/index.html).
 
 ## Testing
 
@@ -131,7 +131,7 @@ make PYTHON_TEST_FILE=tests/directory_watcher/test_directory_utils.py python-tes
 
 Full documentation for this project, the clients and also the auto-generated OpenAPI libraries, can be found in the `docs` folder, or browsed in the SKA development portal:
 
-* [ska-dlm-client documentation](https://developer.skatelescope.org/projects/ska-dlm-client/en/latest/index.html "SKA Developer Portal: ska-dlm-client documentation") (WIP)
+* [ska-dlm-client documentation](https://developer.skatelescope.org/projects/ska-dlm-client/en/latest/index.html "SKA Developer Portal: ska-dlm-client documentation")
 
 ## Metadata Handling
 ### Data Product Metadata
